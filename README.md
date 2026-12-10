@@ -1,4 +1,4 @@
-# Shifted-Weight Decoupled DKD
+# NSSD: Noise Suppression for Sparse Soft-labels in Large-Scale Dataset Distillation
 
 在合成图上训练 ImageNet 学生模型。教师信号来自预先缓存的 CutMix soft label。蒸馏目标始终是**重构后的教师分布**；α 和 β 只决定头部、尾部各自学多强。
 
