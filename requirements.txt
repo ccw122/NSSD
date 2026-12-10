@@ -1,0 +1,7 @@
+torch>=2.0.1
+torchvision>=0.15.2
+numpy
+pandas
+Pillow
+POT>=0.9.1
+timm>=0.5.4

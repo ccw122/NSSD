@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+train/save/
+pretrain/output/
+recover/syn_data/
+relabel/FKD_cutmix_fp16/
+dynamic/
+log/
+logs/
+data/
+*.pth
+*.pth.tar
+*.log
