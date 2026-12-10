@@ -152,16 +152,4 @@ relabel/FKD_cutmix_fp16/imagenet/2/
 | `dynamic/log/reproduce_E2_B01_T20_S1_K250.json` | 学生训练启动参数 |
 
 checkpoint 里的 `training_config.logits_shift` 是 α，`training_config.dkd_beta` 是 β。
-
-## 目录
-
-```text
-run.sh                         预训练、合成、打标签、学生训练
-pretrain/pretrain.py           在真实 ImageNet 上训练教师
-recover/data_synthesis_new.py  逐类 BatchNorm + Wasserstein 合成
-relabel/generate_soft_label.py 把合成图打成 CutMix soft label
-train/train_FKD.py             DKD 学生训练
-models/                        教师和学生共用的网络
 ```
-
-合成阶段的 verifier 会加载 torchvision 的 ImageNet MobileNetV2。第一次运行需要能下载该权重。
