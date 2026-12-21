@@ -9,9 +9,9 @@ cd "${ROOT}/train"
 
 PYTHON="${PYTHON:-python}"
 : "${CUDA_VISIBLE_DEVICES:=0}"
-: "${TRAIN_DIR:=${ROOT}/data/syn_imagenet}"
+: "${TRAIN_DIR:=${ROOT}/recover/syn_data/imagenet/2}"
 : "${VAL_DIR:?Set VAL_DIR to the ImageNet validation directory}"
-: "${FKD_PATH:=${ROOT}/data/fkd_cutmix_imagenet}"
+: "${FKD_PATH:=${ROOT}/relabel/FKD_cutmix_fp16/imagenet/2}"
 : "${OUTPUT_DIR:=${ROOT}/train/save/reproduce_E2_B01_T20_S1_K250}"
 : "${LOG_DIR:=${ROOT}/logs/reproduce_E2_B01_T20_S1_K250}"
 
@@ -38,7 +38,7 @@ CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES}" \
     --seed 42 \
     --mix-type cutmix \
     --soft-label-mode reuse_head \
-    --soft-label-epochs 300 \
+    --soft-label-epochs 60 \
     --reuse-phase-epochs 300 \
     --reuse-repeat 5 \
     --topk-k 250 \

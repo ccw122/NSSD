@@ -2,14 +2,17 @@
 # Full ImageNet pipeline:
 #   1. pretrain a ResNet-18 teacher on real ImageNet
 #   2. synthesize 50 images per class
-#   3. cache 300 epochs of CutMix soft labels
+#   3. cache CutMix soft labels
 #   4. train the student with alpha=--logits-shift 1.0 and beta=--dkd-beta 0.1
 #
 # Full run:
 #   bash run.sh -p -f -l -r /path/to/imagenet -u 0
 #
-# Student training only, after the three outputs already exist:
+# Student training only, after synthetic images and soft labels already exist:
 #   bash run.sh -r /path/to/imagenet -u 0
+# The released label cache contains epoch_0 through epoch_59. Training still
+# runs 300 epochs and reuses those labels. --soft-label-epochs is the number
+# of epoch_* folders that are present.
 #
 # -r is the ImageNet root, or its parent. It must contain train/ and val/.
 # -p pretrain, -f synthesize, -l relabel. Training always runs.
@@ -215,6 +218,12 @@ if [ ! -d "${FKD_DIR}" ]; then
   exit 1
 fi
 
+SOFT_LABEL_EPOCHS="$(find "${FKD_DIR}" -mindepth 1 -maxdepth 1 -type d -name 'epoch_*' | wc -l)"
+if [ "${SOFT_LABEL_EPOCHS}" -lt 1 ]; then
+  echo "No epoch_* folders under ${FKD_DIR}" >&2
+  exit 1
+fi
+
 cd "${ROOT}/train"
 CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" train_FKD.py \
   --dataset "${DATASET}" \
@@ -236,7 +245,7 @@ CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" train_FKD.py \
   --seed "${SEED}" \
   --mix-type cutmix \
   --soft-label-mode reuse_head \
-  --soft-label-epochs "${KD_EPOCHS}" \
+  --soft-label-epochs "${SOFT_LABEL_EPOCHS}" \
   --reuse-phase-epochs "${KD_EPOCHS}" \
   --reuse-repeat "${REUSE_REPEAT}" \
   --topk-k "${TOPK}" \
