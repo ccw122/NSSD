@@ -2,7 +2,7 @@
 
 **NSSD: Noise Suppression for Sparse Soft-labels in Large-Scale Dataset Distillation**
 
-Train an ImageNet student on synthetic images and CutMix soft labels generated from those images. The main settings are `--logits-shift 1.0` and `--dkd-beta 0.1`.
+Train an ImageNet student on synthetic images and CutMix soft labels generated from those images. The main settings are `--logits-shift 0.9` and `--dkd-beta 0.1`.
 
 ![Method](assets/method.png)
 
