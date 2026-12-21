@@ -38,7 +38,7 @@ CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES}" \
     --seed 42 \
     --mix-type cutmix \
     --soft-label-mode reuse_head \
-    --soft-label-epochs 60 \
+    --soft-label-epochs 300 \
     --reuse-phase-epochs 300 \
     --reuse-repeat 5 \
     --topk-k 250 \

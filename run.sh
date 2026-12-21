@@ -8,11 +8,13 @@
 # Full run:
 #   bash run.sh -p -f -l -r /path/to/imagenet -u 0
 #
+# Released synthetic images, then pretrain, generate labels, and train:
+#   bash run.sh -p -l -r /path/to/imagenet -u 0
 # Student training only, after synthetic images and soft labels already exist:
 #   bash run.sh -r /path/to/imagenet -u 0
-# The released label cache contains epoch_0 through epoch_59. Training still
-# runs 300 epochs and reuses those labels. --soft-label-epochs is the number
-# of epoch_* folders that are present.
+# Relabel writes 300 epochs, matching the original label cache. Training runs
+# 300 epochs and reuses labels with --reuse-repeat 5. --soft-label-epochs is
+# the number of epoch_* folders that are present.
 #
 # -r is the ImageNet root, or its parent. It must contain train/ and val/.
 # -p pretrain, -f synthesize, -l relabel. Training always runs.
