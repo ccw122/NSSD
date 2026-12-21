@@ -30,15 +30,11 @@ ImageNet-1K requires an ImageNet account. After download, the ImageNet-1K layout
 /path/to/imagenet/val/n01440764/*.JPEG
 ```
 
-Soft labels are not included. Pretrain the teacher, generate the labels, and train the student:
+Soft labels are not included. Download the synthetic images in [Quick start](#quick-start), then pretrain, relabel, and train. `-r` is the ImageNet root, or its parent. `-u` is the GPU index.
 
-```bash
-bash run.sh -p -l -r /path/to/imagenet -u 0
-```
+## Pretrain
 
-`-r` is the ImageNet root, or its parent. `-u` is the GPU index. `-p` pretrains the ResNet-18 teacher for 100 epochs and keeps `model_49.pth`. `-l` writes 300 epochs of CutMix soft labels under `relabel/FKD_cutmix_fp16/imagenet/2/`. Training then runs for 300 epochs and reuses labels with `--reuse-repeat 5`. Change `--logits-shift` with `-S` and `--dkd-beta` with `-B`.
-
-The same steps can be run separately. First pretrain the teacher:
+Pretrain the ResNet-18 teacher for 100 epochs. The later stages use `pretrain/output/imagenet_resnet18/2/model_49.pth`.
 
 ```bash
 cd pretrain
@@ -62,7 +58,43 @@ CUDA_VISIBLE_DEVICES=0 python pretrain.py \
 cd ..
 ```
 
-Then generate the soft labels:
+The same step can be started with `bash run.sh -p -r /path/to/imagenet -u 0`. Training still runs afterward, so the synthetic images and soft labels must already exist for that command.
+
+## Synthesize
+
+Synthesize 50 images per class. Skip this section if the released archive is already extracted to `recover/syn_data/imagenet/2/`.
+
+```bash
+cd recover
+CUDA_VISIBLE_DEVICES=0 python data_synthesis_new.py \
+  --dataset imagenet \
+  --model resnet18 \
+  --ckpt-path ../pretrain/output/imagenet_resnet18/2/model_49.pth \
+  --real-data-path /path/to/imagenet \
+  --syn-data-path ./syn_data \
+  --exp-name 2 \
+  --wb true \
+  --ipc 50 \
+  --batch-size 100 \
+  --lr 0.25 \
+  --iteration 2000 \
+  --l2-scale 0 \
+  --tv-l2 0 \
+  --r-bn 0.01 \
+  --verifier \
+  --store-best-images \
+  --cda false \
+  --per-class-bn true \
+  --weight-wb false \
+  --r-wb 1
+cd ..
+```
+
+The first run downloads the torchvision MobileNetV2 weights.
+
+## Relabel
+
+Generate 300 epochs of CutMix soft labels under `relabel/FKD_cutmix_fp16/imagenet/2/`.
 
 ```bash
 cd relabel
@@ -87,7 +119,9 @@ CUDA_VISIBLE_DEVICES=0 python generate_soft_label.py \
 cd ..
 ```
 
-Then train the student:
+## Train
+
+Train the student for 300 epochs. Training reuses the generated labels with `--reuse-repeat 5`. `--batch-size` must stay 100, matching the generated labels. Checkpoints are written to `train/save/reproduce_E2_B01_T20_S1_K250/`.
 
 ```bash
 cd train
@@ -128,7 +162,7 @@ CUDA_VISIBLE_DEVICES=0 python train_FKD.py \
   --checkpoint-epochs 30 150 290
 ```
 
-`--batch-size` must stay 100, matching the generated labels. Checkpoints are written to `train/save/reproduce_E2_B01_T20_S1_K250/`.
+Change `--logits-shift` with `-S` and `--dkd-beta` with `-B` when using `run.sh`.
 
 ## Quick start
 
@@ -152,10 +186,14 @@ recover/syn_data/imagenet/2/
   new999/class999_id049.jpg
 ```
 
-Run the full pipeline from pretraining through student training:
+After the synthetic images are in place, pretrain the teacher, generate the labels, and train the student:
+
+```bash
+bash run.sh -p -l -r /path/to/imagenet -u 0
+```
+
+Run the full pipeline, including image synthesis:
 
 ```bash
 bash run.sh -p -f -l -r /path/to/imagenet -u 0
 ```
-
-The synthesis step downloads the torchvision MobileNetV2 weights on first use.
