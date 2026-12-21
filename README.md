@@ -6,7 +6,7 @@ Train an ImageNet student on synthetic images and CutMix soft labels generated f
 
 ![Method](assets/method.png)
 
-## Quick start
+## Experiment environment
 
 Use Python 3.8 and CUDA-enabled PyTorch. The checked environment is PyTorch 2.0.1 and torchvision 0.15.2. Run from the repository root.
 
@@ -18,37 +18,16 @@ python -m pip install -r requirements.txt
 
 The commands below use ImageNet-1K. Arrange both splits as ImageFolder directories. The official validation archive is a flat list of images and has to be sorted into class folders.
 
-| Dataset | Link | Used for |
-| --- | --- | --- |
-| ImageNet-1K | [image-net.org download](https://www.image-net.org/download.php), [ILSVRC 2012](https://image-net.org/challenges/LSVRC/2012/2012-downloads.php) | Teacher pretraining, synthesis, and student validation |
-| Tiny-ImageNet | [tiny-imagenet-200.zip](http://cs231n.stanford.edu/tiny-imagenet-200.zip) | Accepted by `--dataset tiny-imagenet` |
-| ImageNette | [full-size archive](https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz), [project page](https://github.com/fastai/imagenette) | Accepted by `--dataset imagenette` |
-| CIFAR-100 | [CIFAR page](https://www.cs.toronto.edu/~kriz/cifar.html), [python archive](https://www.cs.toronto.edu/~kriz/cifar-100-python.tar.gz) | Accepted by pretraining with `--dataset cifar100` |
-| ImageNet-21K | [image-net.org download](https://www.image-net.org/download.php) | Accepted by pretraining with `--dataset imagenet-21k` |
-| Synthetic ImageNet images | TBD | Student training and soft-label generation |
+| Dataset | Link |
+| --- | --- |
+| ImageNet-1K | [image-net.org download](https://www.image-net.org/download.php), [ILSVRC 2012](https://image-net.org/challenges/LSVRC/2012/2012-downloads.php) |
+| Tiny-ImageNet | [tiny-imagenet-200.zip](http://cs231n.stanford.edu/tiny-imagenet-200.zip) |
 
-ImageNet-1K and ImageNet-21K require an ImageNet account. After download, the ImageNet-1K layout is:
+ImageNet-1K requires an ImageNet account. After download, the ImageNet-1K layout is:
 
 ```text
 /path/to/imagenet/train/n01440764/*.JPEG
 /path/to/imagenet/val/n01440764/*.JPEG
-```
-
-After the synthetic-image archive is available, extract it from the repository root:
-
-```bash
-mkdir -p recover/syn_data
-tar -xzf nssd_syn_imagenet.tar.gz -C recover/syn_data
-```
-
-The extracted layout is:
-
-```text
-recover/syn_data/imagenet/2/
-  sample_weights.txt
-  new000/class000_id000.jpg
-  ...
-  new999/class999_id049.jpg
 ```
 
 Soft labels are not included. Pretrain the teacher, generate the labels, and train the student:
@@ -151,9 +130,29 @@ CUDA_VISIBLE_DEVICES=0 python train_FKD.py \
 
 `--batch-size` must stay 100, matching the generated labels. Checkpoints are written to `train/save/reproduce_E2_B01_T20_S1_K250/`.
 
-## Full pipeline
+## Quick start
 
-To also synthesize the images instead of downloading them:
+Synthetic ImageNet images: [Hugging Face dataset](https://huggingface.co/datasets/chenweicui/NSSD)
+
+Download the archive and extract it from the repository root:
+
+```bash
+wget -O nssd_syn_imagenet.tar.gz https://huggingface.co/datasets/chenweicui/NSSD/resolve/main/nssd_syn_imagenet.tar.gz
+mkdir -p recover/syn_data
+tar -xzf nssd_syn_imagenet.tar.gz -C recover/syn_data
+```
+
+The extracted layout is:
+
+```text
+recover/syn_data/imagenet/2/
+  sample_weights.txt
+  new000/class000_id000.jpg
+  ...
+  new999/class999_id049.jpg
+```
+
+Run the full pipeline from pretraining through student training:
 
 ```bash
 bash run.sh -p -f -l -r /path/to/imagenet -u 0
