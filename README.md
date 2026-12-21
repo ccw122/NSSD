@@ -1,28 +1,28 @@
-# NSSD: Noise Suppression for Sparse Soft-labels in Large-Scale Dataset Distillation
+# NSSD
 
-![方法图](assets/method.png)
+**NSSD: Noise Suppression for Sparse Soft-labels in Large-Scale Dataset Distillation**
 
-在合成图和缓存的 CutMix soft label 上训练 ImageNet 学生模型。主超参是 `--logits-shift 1.0` 和 `--dkd-beta 0.1`。
+Train an ImageNet student on synthetic images and cached CutMix soft labels. The main settings are `--logits-shift 1.0` and `--dkd-beta 0.1`.
 
-## 安装
+![Method](assets/method.png)
+
+## Quick start
+
+Use Python 3.8 and CUDA-enabled PyTorch. The checked environment is PyTorch 2.0.1 and torchvision 0.15.2. Run from the repository root.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-当前验证过的环境是 Python 3.8、PyTorch 2.0.1、torchvision 0.15.2。
-
-## 数据
-
-ImageNet-1K 验证集需要自己准备，目录为 ImageFolder：
+Prepare the ImageNet-1K validation set as an ImageFolder:
 
 ```text
 /path/to/imagenet/val/n01440764/*.JPEG
 ```
 
-合成图和 soft label 的下载链接：待补充
+Download link for the synthetic images and soft labels: TBD
 
-下载后在仓库根目录解压：
+After downloading, extract both archives from the repository root:
 
 ```bash
 mkdir -p recover/syn_data relabel/FKD_cutmix_fp16
@@ -30,7 +30,7 @@ tar -xzf nssd_syn_imagenet.tar.gz -C recover/syn_data
 tar -xzf nssd_fkd_imagenet.tar.gz -C relabel/FKD_cutmix_fp16
 ```
 
-解压后的目录：
+The extracted layout is:
 
 ```text
 recover/syn_data/imagenet/2/
@@ -45,13 +45,9 @@ relabel/FKD_cutmix_fp16/imagenet/2/
   epoch_59/
 ```
 
-标签包里是 `epoch_0` 到 `epoch_59`。训练 300 个 epoch，每份标签重复使用 5 次，所以 `--soft-label-epochs` 用 60。`--batch-size` 必须是 100。
+The label archive contains `epoch_0` through `epoch_59`. Training runs for 300 epochs and reuses each label file 5 times, so `--soft-label-epochs` is 60. `--batch-size` must stay 100.
 
-如果要从真实 ImageNet 重新做合成图和标签，准备同时包含 `train/` 和 `val/` 的 ImageNet 根目录，然后运行下面的完整流程。
-
-## 运行
-
-下载并解压数据后，只训练学生模型：
+Train the student:
 
 ```bash
 cd train
@@ -92,20 +88,22 @@ CUDA_VISIBLE_DEVICES=0 python train_FKD.py \
   --checkpoint-epochs 30 150 290
 ```
 
-也可以在仓库根目录运行：
+The same student training can be started from the repository root:
 
 ```bash
 bash run.sh -r /path/to/imagenet -u 0
 ```
 
-`-r` 指向 ImageNet 根目录，或它的上一级。只训练学生时，这里用到的是 `val/`。`-u` 是 GPU 编号。改 `--logits-shift` 用 `-S`，改 `--dkd-beta` 用 `-B`。
+`-r` is the ImageNet root, or its parent. Student-only training uses `val/`. `-u` is the GPU index. Change `--logits-shift` with `-S` and `--dkd-beta` with `-B`.
 
-从预训练、合成、打标签到学生训练，一次跑完：
+Checkpoints are written to `train/save/reproduce_E2_B01_T20_S1_K250/`.
+
+## Full pipeline
+
+To pretrain the teacher, synthesize images, cache soft labels, and train the student, provide an ImageNet root with both `train/` and `val/`:
 
 ```bash
 bash run.sh -p -f -l -r /path/to/imagenet -u 0
 ```
 
-完整流程需要 ImageNet 的 `train/` 和 `val/`。合成阶段第一次运行会下载 torchvision 的 MobileNetV2 权重。
-
-训练结果写在 `train/save/reproduce_E2_B01_T20_S1_K250/`。
+The synthesis step downloads the torchvision MobileNetV2 weights on first use.
