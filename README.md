@@ -6,6 +6,9 @@ Train an ImageNet student on synthetic images and CutMix soft labels generated f
 
 ![Method](assets/method.png)
 
+## Distilled Data
+Our distilled datasets and teacher model checkpoints are publicly available on [Hugging Face](https://huggingface.co/datasets/chenweicui/NSSD). You can directly use them to skip the recovery stage and evaluate with the provided scripts.
+
 ## Setup
 
 Use Python 3.8 and CUDA-enabled PyTorch. Run from the repository root.
