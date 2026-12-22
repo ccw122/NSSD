@@ -7,7 +7,10 @@ Train an ImageNet student on synthetic images and CutMix soft labels generated f
 ![Method](assets/method.png)
 
 ## Distilled Data
-Our distilled datasets and teacher model checkpoints are publicly available on [Hugging Face](https://huggingface.co/datasets/chenweicui/NSSD). You can directly use them to skip the recovery stage and evaluate with the provided scripts.
+Our distilled datasets and teacher model checkpoints are publicly available on Hugging Face. You can directly use them to skip the recovery stage and evaluate with the provided scripts.
+
+- ImageNet: [https://huggingface.co/datasets/chenweicui/NSSD/tree/main/imagenet](https://huggingface.co/datasets/chenweicui/NSSD/tree/main/imagenet)
+- Tiny-ImageNet: [https://huggingface.co/datasets/chenweicui/NSSD/tree/main/tiny_imagenet](https://huggingface.co/datasets/chenweicui/NSSD/tree/main/tiny_imagenet)
 
 ## Setup
 
@@ -15,7 +18,6 @@ Use Python 3.8 and CUDA-enabled PyTorch. Run from the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pip install -U huggingface_hub
 ```
 
 Prepare ImageNet-1K in ImageFolder format. `-r` can point to the dataset root, or to its parent folder:
@@ -23,16 +25,6 @@ Prepare ImageNet-1K in ImageFolder format. `-r` can point to the dataset root, o
 ```text
 /path/to/imagenet/train/n01440764/*.JPEG
 /path/to/imagenet/val/n01440764/*.JPEG
-```
-
-Download the released synthetic images from [Hugging Face](https://huggingface.co/datasets/chenweicui/NSSD) and extract them to `recover/syn_data/`. IPC=50 extracts to `recover/syn_data/imagenet/2/`. IPC=10 extracts to `recover/syn_data/imagenet/4/`.
-
-```bash
-hf download chenweicui/NSSD --repo-type dataset --include "imagenet/IPC_50/*" --local-dir ./nssd_hf
-cat nssd_hf/imagenet/IPC_50/nssd_syn_imagenet.tar.gz.part* > nssd_syn_imagenet.tar.gz
-echo "fe6811cf90e57ce6400f159fbdce6b865c3e84853c00aa61cbf5a04b65839b29  nssd_syn_imagenet.tar.gz" | sha256sum -c
-mkdir -p recover/syn_data
-tar -xzf nssd_syn_imagenet.tar.gz -C recover/syn_data
 ```
 
 ## Run all
