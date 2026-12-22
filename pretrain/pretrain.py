@@ -114,64 +114,6 @@ def _get_cache_path(filepath):
     return cache_path
 
 
-def _looks_like_imagefolder_root(path):
-    if not path or not os.path.isdir(path):
-        return False
-    for entry in os.scandir(path):
-        if entry.is_dir():
-            return True
-    return False
-
-
-def _pick_first_existing_dir(candidates):
-    for candidate in candidates:
-        if _looks_like_imagefolder_root(candidate):
-            return candidate
-    return None
-
-
-def resolve_data_dirs(args):
-    if getattr(args, "train_dir", None):
-        train_dir = args.train_dir
-    else:
-        train_candidates = [
-            os.path.join(args.data_path, "train"),
-            os.path.join(args.data_path, "imagenet21k_train"),
-            os.path.join(args.data_path, "imagnet21k"),
-            os.path.join(args.data_path, "imagenet21k"),
-            args.data_path,
-        ]
-        train_dir = _pick_first_existing_dir(train_candidates)
-
-    if train_dir is None:
-        raise FileNotFoundError(
-            f"Could not locate a training directory under '{args.data_path}'. "
-            "Please pass --train-dir explicitly."
-        )
-
-    if getattr(args, "val_dir", None):
-        val_dir = args.val_dir
-    else:
-        val_candidates = [
-            os.path.join(args.data_path, "val"),
-            os.path.join(args.data_path, "imagenet21k_val"),
-            os.path.join(args.data_path, "sample"),
-            train_dir,
-        ]
-        val_dir = _pick_first_existing_dir(val_candidates)
-
-    if val_dir is None:
-        raise FileNotFoundError(
-            f"Could not locate a validation directory under '{args.data_path}'. "
-            "Please pass --val-dir explicitly."
-        )
-
-    if val_dir == train_dir:
-        print(f"Validation directory not found separately. Reusing training directory for evaluation: {val_dir}")
-
-    return train_dir, val_dir
-
-
 def load_data(traindir, valdir, args):
     # Data loading code
     print("Loading data")
@@ -270,20 +212,6 @@ def main(args):
     script_name = os.path.basename(__file__)  # Get the script's filename
     save_arguments(script_name, args)
 
-    small_res_defaults = {
-        'tiny-imagenet': 64,
-        'cifar100': 32,
-    }
-    if args.dataset in small_res_defaults:
-        default_size = small_res_defaults[args.dataset]
-        if args.train_crop_size == 224:
-            args.train_crop_size = default_size
-        if args.val_crop_size == 224:
-            args.val_crop_size = default_size
-        if args.val_resize_size == 256:
-            args.val_resize_size = default_size
-        print(f"Auto-adjusted crop sizes to {default_size} for {args.dataset}")
-
     device = torch.device(args.device)
 
     if args.use_deterministic_algorithms:
@@ -292,17 +220,11 @@ def main(args):
     else:
         torch.backends.cudnn.benchmark = True
 
-    train_dir, val_dir = resolve_data_dirs(args)
-    args.train_dir = train_dir
-    args.val_dir = val_dir
+    train_dir = os.path.join(args.data_path, "train")
+    val_dir = os.path.join(args.data_path, "val")
     dataset, dataset_test, train_sampler, test_sampler = load_data(train_dir, val_dir, args)
 
     num_classes = len(dataset.classes)
-    if not getattr(args, "use_cutmix", False):
-        args.cutmix_alpha = 0.0
-    elif args.cutmix_alpha <= 0.0:
-        args.cutmix_alpha = 1.0
-
     mixup_cutmix = get_mixup_cutmix(
         mixup_alpha=args.mixup_alpha, cutmix_alpha=args.cutmix_alpha, num_categories=num_classes, use_v2=args.use_v2
     )
@@ -333,13 +255,9 @@ def main(args):
     """Trying to replicate the structural modification on ResNet for Tiny-Imagenet, 
     described at the end of page 5. https://arxiv.org/abs/2306.13092
     """
-    if args.model.startswith("resnet"):
-        if args.dataset == 'tiny-imagenet':
-            model.conv1 = nn.Conv2d(3, 64, kernel_size=(3, 3), stride=(2, 2), padding=(3, 3), bias=False)
-            model.maxpool = nn.Identity()
-        elif args.dataset == 'cifar100':
-            model.conv1 = nn.Conv2d(3, 64, kernel_size=3, stride=1, padding=1, bias=False)
-            model.maxpool = nn.Identity()
+    if args.dataset == 'tiny-imagenet' and args.model.startswith("resnet"):
+        model.conv1 = nn.Conv2d(3, 64, kernel_size=(3, 3), stride=(2, 2), padding=(3, 3), bias=False)
+        model.maxpool = nn.Identity()
     model.to(device)
 
     if args.distributed and args.sync_bn:
@@ -490,10 +408,8 @@ def get_args_parser(add_help=True):
     parser = argparse.ArgumentParser(description="PyTorch Classification Training", add_help=add_help)
 
     parser.add_argument("--dataset", default="imagenet", type=str,
-                        choices=["imagenet", "tiny-imagenet", "imagenette", "cifar100", "imagenet-21k"], help="dataset path")
+                        choices=["imagenet", "tiny-imagenet", "imagenette"], help="dataset path")
     parser.add_argument("--data-path", default="/media/techt/DATA/data/tiny-imagenet", type=str, help="dataset path")
-    parser.add_argument("--train-dir", default=None, type=str, help="explicit training directory")
-    parser.add_argument("--val-dir", default=None, type=str, help="explicit validation directory")
     parser.add_argument("--model", default="resnet18", type=str, help="model name")
     parser.add_argument("--device", default="cuda", type=str, help="device (Use cuda or cpu Default: cuda)")
     parser.add_argument("--exp-name", default="99", type=str, help="name of the experiment")
@@ -539,7 +455,6 @@ def get_args_parser(add_help=True):
     )
     parser.add_argument("--mixup-alpha", default=0.0, type=float, help="mixup alpha (default: 0.0)")
     parser.add_argument("--cutmix-alpha", default=0.0, type=float, help="cutmix alpha (default: 0.0)")
-    parser.add_argument("--use-cutmix", action="store_true", help="enable cutmix augmentation during pretraining")
     parser.add_argument("--lr-scheduler", default="steplr", type=str,
                         choices=["steplr", "cosine", "exponential"],
                         help="the lr scheduler (default: steplr)")

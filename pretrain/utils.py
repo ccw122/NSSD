@@ -19,15 +19,8 @@ def save_arguments(script_name, args):
 
     # If the JSON file exists, load its data. If not, initialize an empty list.
     if os.path.exists(filename):
-        try:
-            with open(filename, 'r') as f:
-                content = f.read().strip()
-                if content:
-                    data = json.loads(content)
-                else:
-                    data = []
-        except json.JSONDecodeError:
-            data = []
+        with open(filename, 'r') as f:
+            data = json.load(f)
     else:
         data = []
 

@@ -1,24 +1,18 @@
 #!/usr/bin/env bash
-# Full ImageNet pipeline:
-#   1. pretrain a ResNet-18 teacher on real ImageNet
-#   2. synthesize 50 images per class
-#   3. cache CutMix soft labels
+# ImageNet student pipeline, starting from synthetic images:
+#   1. reuse the synthetic images for experiment -x
+#   2. pretrain the ResNet-18 teacher for 100 epochs
+#   3. generate 300 epochs of CutMix soft labels
 #   4. train the student with alpha=--logits-shift 1.0 and beta=--dkd-beta 0.1
 #
-# Full run:
-#   bash run.sh -p -f -l -r /path/to/imagenet -u 0
-#
-# Released synthetic images, then pretrain, generate labels, and train:
-#   bash run.sh -p -l -r /path/to/imagenet -u 0
-# Student training only, after synthetic images and soft labels already exist:
+# Default run, after the synthetic images are in recover/syn_data/imagenet/<exp>/:
 #   bash run.sh -r /path/to/imagenet -u 0
-# Relabel writes 300 epochs, matching the original label cache. Training runs
-# 300 epochs and reuses labels with --reuse-repeat 5. --soft-label-epochs is
-# the number of epoch_* folders that are present.
 #
+# IPC=50 images use experiment 2. IPC=10 images use experiment 4:
+#   bash run.sh -x 4 -r /path/to/imagenet -u 0
+#
+# -f synthesizes images first. The default run keeps the existing synthetic images.
 # -r is the ImageNet root, or its parent. It must contain train/ and val/.
-# -p pretrain, -f synthesize, -l relabel. Training always runs.
-# -x experiment id (default 2). -y teacher id (default 2).
 # -S alpha / logits-shift. -B beta / dkd-beta. -u GPU index.
 
 set -euo pipefail
@@ -26,9 +20,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PYTHON="${PYTHON:-python}"
 
-RUN_PRETRAIN=false
 RUN_SYNTHESIS=false
-RUN_RELABEL=false
 SEED=42
 DATASET="imagenet"
 MODEL="resnet18"
@@ -47,10 +39,8 @@ PER_CLASS_BN=true
 R_BN=0.01
 LR=0.25
 PRETRAIN_EPOCHS=100
-TEACHER_EPOCH=49
-PRETRAIN_BATCH_SIZE=512
-PRETRAIN_WORKERS=16
-PRETRAIN_USE_AMP=true
+TEACHER_EPOCH=99
+PRETRAIN_BATCH_SIZE=32
 
 REUSE_REPEAT=5
 TOPK=250
@@ -66,9 +56,9 @@ TRAIN_EXP_NAME="reproduce_E2_B01_T20_S1_K250"
 
 while getopts ":pfld:m:e:x:y:r:i:z:c:u:b:a:t:L:S:T:E:B:s:" opt; do
   case $opt in
-    p) RUN_PRETRAIN=true ;;
+    p) ;;
     f) RUN_SYNTHESIS=true ;;
-    l) RUN_RELABEL=true ;;
+    l) ;;
     d) DATASET="$OPTARG" ;;
     m) MODEL="$OPTARG" ;;
     e) EVAL_MODEL="$OPTARG" ;;
@@ -114,46 +104,57 @@ TRAIN_OUTPUT_DIR="${ROOT}/train/save/${TRAIN_EXP_NAME}"
 LOG_DIR="${ROOT}/logs/${TRAIN_EXP_NAME}"
 mkdir -p "${LOG_DIR}"
 
+soft_labels_ready() {
+  local epoch
+  [ -d "${FKD_DIR}" ] || return 1
+  for epoch in $(seq 0 $((KD_EPOCHS - 1))); do
+    [ -d "${FKD_DIR}/epoch_${epoch}" ] || return 1
+  done
+  return 0
+}
+
+ensure_teacher() {
+  if [ -s "${TEACHER_CKPT}" ]; then
+    echo "Using existing teacher checkpoint: ${TEACHER_CKPT}"
+    return 0
+  fi
+  echo "Teacher checkpoint not found: ${TEACHER_CKPT}"
+  echo "Pretraining the teacher for ${PRETRAIN_EPOCHS} epochs."
+  cd "${ROOT}/pretrain"
+  CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" pretrain.py \
+    --dataset "${DATASET}" \
+    --model "${MODEL}" \
+    --data-path "${DATA_PATH}" \
+    --exp-name "${MODEL_EXP}" \
+    --opt sgd \
+    --lr 0.025 \
+    --wd 1e-4 \
+    --batch-size "${PRETRAIN_BATCH_SIZE}" \
+    --lr-scheduler cosine \
+    --epochs "${PRETRAIN_EPOCHS}" \
+    --augmix-severity 0 \
+    --ra-magnitude 0 \
+    2>&1 | tee "${LOG_DIR}/pretrain.log"
+  cd "${ROOT}"
+  if [ ! -s "${TEACHER_CKPT}" ]; then
+    echo "Teacher checkpoint was not written: ${TEACHER_CKPT}" >&2
+    exit 1
+  fi
+}
+
 echo "ImageNet root: ${DATA_PATH}"
 echo "Teacher checkpoint: ${TEACHER_CKPT}"
 echo "Synthetic images: ${SYN_DIR}"
 echo "Soft labels: ${FKD_DIR}"
 echo "alpha (logits-shift)=${LOGITS_SHIFT}  beta (dkd-beta)=${DKD_BETA}  eta=${DKD_ETA}  T=${TEMPERATURE}"
 
-if [ "${RUN_PRETRAIN}" = true ]; then
-  cd "${ROOT}/pretrain"
-  PRETRAIN_AMP_ARGS=()
-  if [ "${PRETRAIN_USE_AMP}" = true ]; then
-    PRETRAIN_AMP_ARGS+=(--amp)
-  fi
-  CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" pretrain.py \
-    --dataset "${DATASET}" \
-    --model "${MODEL}" \
-    --data-path "${DATA_PATH}" \
-    --train-dir "${DATA_PATH}/train" \
-    --val-dir "${DATA_PATH}/val" \
-    --exp-name "${MODEL_EXP}" \
-    --opt sgd \
-    --lr 0.025 \
-    --wd 1e-4 \
-    --batch-size "${PRETRAIN_BATCH_SIZE}" \
-    --workers "${PRETRAIN_WORKERS}" \
-    --lr-scheduler cosine \
-    --epochs "${PRETRAIN_EPOCHS}" \
-    --augmix-severity 0 \
-    --ra-magnitude 0 \
-    "${PRETRAIN_AMP_ARGS[@]}" \
-    2>&1 | tee "${LOG_DIR}/pretrain.log"
-  cd "${ROOT}"
+if [ "${RUN_SYNTHESIS}" = false ] && { [ ! -d "${SYN_DIR}" ] || [ ! -f "${SYN_DIR}/sample_weights.txt" ]; }; then
+  echo "Synthetic images not found: ${SYN_DIR}" >&2
+  echo "Extract the released images there, or rerun with -f to synthesize them." >&2
+  exit 1
 fi
 
-if [ "${RUN_SYNTHESIS}" = true ] || [ "${RUN_RELABEL}" = true ]; then
-  if [ ! -f "${TEACHER_CKPT}" ]; then
-    echo "Teacher checkpoint not found: ${TEACHER_CKPT}" >&2
-    echo "Run with -p first, or place model_${TEACHER_EPOCH}.pth at that path." >&2
-    exit 1
-  fi
-fi
+ensure_teacher
 
 if [ "${RUN_SYNTHESIS}" = true ]; then
   cd "${ROOT}/recover"
@@ -182,49 +183,40 @@ if [ "${RUN_SYNTHESIS}" = true ]; then
   cd "${ROOT}"
 fi
 
-if [ "${RUN_RELABEL}" = true ]; then
-  if [ ! -d "${SYN_DIR}" ]; then
-    echo "Synthetic images not found: ${SYN_DIR}" >&2
-    echo "Run with -f first." >&2
-    exit 1
-  fi
-  cd "${ROOT}/relabel"
-  CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" generate_soft_label.py \
-    --dataset "${DATASET}" \
-    --model "${MODEL}" \
-    --exp-name "${EXPERIMENT}" \
-    --ckpt-path "${TEACHER_CKPT}" \
-    --batch-size 100 \
-    --epochs "${KD_EPOCHS}" \
-    --workers 8 \
-    --seed "${SEED}" \
-    --fkd-seed "${SEED}" \
-    --input-size 224 \
-    --min-scale-crops 0.08 \
-    --max-scale-crops 1 \
-    --use-fp16 \
-    --fkd-path "${ROOT}/relabel/FKD_cutmix_fp16" \
-    --mode fkd_save \
-    --mix-type cutmix \
-    --data "${SYN_DIR}" \
-    2>&1 | tee "${LOG_DIR}/relabel.log"
-  cd "${ROOT}"
-fi
-
-if [ ! -d "${SYN_DIR}" ]; then
+if [ ! -d "${SYN_DIR}" ] || [ ! -f "${SYN_DIR}/sample_weights.txt" ]; then
   echo "Synthetic images not found: ${SYN_DIR}" >&2
-  exit 1
-fi
-if [ ! -d "${FKD_DIR}" ]; then
-  echo "Soft labels not found: ${FKD_DIR}" >&2
+  echo "Extract the released images there, or rerun with -f to synthesize them." >&2
   exit 1
 fi
 
-SOFT_LABEL_EPOCHS="$(find "${FKD_DIR}" -mindepth 1 -maxdepth 1 -type d -name 'epoch_*' | wc -l)"
-if [ "${SOFT_LABEL_EPOCHS}" -lt 1 ]; then
-  echo "No epoch_* folders under ${FKD_DIR}" >&2
+echo "Generating ${KD_EPOCHS} epochs of soft labels from ${SYN_DIR}"
+cd "${ROOT}/relabel"
+CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" generate_soft_label.py \
+  --dataset "${DATASET}" \
+  --model "${MODEL}" \
+  --exp-name "${EXPERIMENT}" \
+  --ckpt-path "${TEACHER_CKPT}" \
+  --batch-size 100 \
+  --epochs "${KD_EPOCHS}" \
+  --workers 8 \
+  --seed "${SEED}" \
+  --fkd-seed "${SEED}" \
+  --input-size 224 \
+  --min-scale-crops 0.08 \
+  --max-scale-crops 1 \
+  --use-fp16 \
+  --fkd-path "${ROOT}/relabel/FKD_cutmix_fp16" \
+  --mode fkd_save \
+  --mix-type cutmix \
+  --data "${SYN_DIR}" \
+  2>&1 | tee "${LOG_DIR}/relabel.log"
+cd "${ROOT}"
+if ! soft_labels_ready; then
+  echo "Soft labels are still incomplete under ${FKD_DIR}" >&2
   exit 1
 fi
+
+SOFT_LABEL_EPOCHS="$(find -L "${FKD_DIR}" -mindepth 1 -maxdepth 1 -type d -name 'epoch_*' | wc -l)"
 
 cd "${ROOT}/train"
 CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" train_FKD.py \
