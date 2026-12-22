@@ -63,3 +63,4 @@ bash run.sh -x 2 -y 2 -d imagenet -u 0 -c 50 -r /path/to/imagenet
 - `-z` is the number of epochs. The default is 300.
 - `-b` is the BN regularization coefficient. The default is 0.01.
 - `-s` is the random seed. The default is 42.
+

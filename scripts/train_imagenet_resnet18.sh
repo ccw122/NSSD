@@ -54,3 +54,4 @@ CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES}" \
     --output-dir "${OUTPUT_DIR}" \
     --checkpoint-epochs 30 150 290 \
     2>&1 | tee "${LOG_DIR}/run.log"
+

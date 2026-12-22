@@ -256,3 +256,4 @@ CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" train_FKD.py \
   --checkpoint-epochs "${CHECKPOINT_EPOCHS[@]}" \
   2>&1 | tee "${LOG_DIR}/train.log"
 cd "${ROOT}"
+
