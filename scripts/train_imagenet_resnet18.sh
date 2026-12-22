@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Student training only. The full pipeline lives in ../run.sh.
-# alpha = --logits-shift 1.0
+# alpha = --logits-shift 0.9
 # beta  = --dkd-beta 0.1
 set -euo pipefail
 
@@ -47,7 +47,7 @@ CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES}" \
     --floor-value -25 \
     --head-alpha 1.0 \
     --head-beta 1.0 \
-    --logits-shift 1.0 \
+    --logits-shift 0.9 \
     --distill-mode dkd \
     --dkd-eta 2.0 \
     --dkd-beta 0.1 \

@@ -334,7 +334,7 @@ def get_args():
                         help='weight of the head MSE term when distill-mode=topk')
     parser.add_argument('--head-beta', type=float, default=1.0,
                         help='weight of the global KL term when distill-mode=topk')
-    parser.add_argument('--logits-shift', type=float, default=1.0,
+    parser.add_argument('--logits-shift', type=float, default=0.9,
                         help='alpha. Tail-logit shift ratio used only to form detached '
                              'head/tail weights in distill-mode=dkd. 0 keeps the recovered '
                              'masses; 1 pushes the tail fill down to the minimum teacher logit.')
@@ -1399,7 +1399,7 @@ def train(model, args, epoch=None):
                     topk_k=current_topk_k,
                     alpha=getattr(args, 'head_alpha', 1.0),
                     beta=getattr(args, 'head_beta', 1.0),
-                    shift_ratio=getattr(args, 'logits_shift', 1.0),  # <--- 传入这个值
+                    shift_ratio=getattr(args, 'logits_shift', 0.9),  # <--- 传入这个值
                     method=distill_mode
                 )
             elif distill_mode == 'dkd':
@@ -1412,7 +1412,7 @@ def train(model, args, epoch=None):
                         topk_k=current_topk_k,
                         eta=getattr(args, 'dkd_eta', 2.0),
                         beta=getattr(args, 'dkd_beta', 0.1),
-                        shift_ratio=getattr(args, 'logits_shift', 1.0)
+                        shift_ratio=getattr(args, 'logits_shift', 0.9)
                     )
                 else:
                     loss = _dkd_prob_recon_loss(
@@ -1422,7 +1422,7 @@ def train(model, args, epoch=None):
                         topk_k=current_topk_k,
                         eta=getattr(args, 'dkd_eta', 2.0),
                         beta=getattr(args, 'dkd_beta', 0.1),
-                        shift_ratio=getattr(args, 'logits_shift', 1.0)
+                        shift_ratio=getattr(args, 'logits_shift', 0.9)
                     )
             else:
                 loss = _topk_head_adaptive_loss(
@@ -1432,7 +1432,7 @@ def train(model, args, epoch=None):
                     current_topk_k,
                     getattr(args, 'head_alpha', 1.0),
                     getattr(args, 'head_beta', 1.0),
-                    getattr(args, 'logits_shift', 1.0)
+                    getattr(args, 'logits_shift', 0.9)
                 )
             partial_weights = partial_weights / torch.mean(partial_weights)
             loss = (loss * partial_weights).mean()

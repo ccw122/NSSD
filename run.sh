@@ -3,7 +3,7 @@
 #   1. reuse the synthetic images for experiment -x
 #   2. pretrain the ResNet-18 teacher for 100 epochs
 #   3. generate 300 epochs of CutMix soft labels
-#   4. train the student with alpha=--logits-shift 1.0 and beta=--dkd-beta 0.1
+#   4. train the student with alpha=--logits-shift 0.9 and beta=--dkd-beta 0.1
 #
 # Default run, after the synthetic images are in recover/syn_data/imagenet/<exp>/:
 #   bash run.sh -r /path/to/imagenet -u 0
@@ -46,7 +46,7 @@ REUSE_REPEAT=6
 TOPK=250
 TOPK_SCHEDULE_STARTS=(0 100 200)
 TOPK_SCHEDULE_VALUES=(400 250 100)
-LOGITS_SHIFT=1.0
+LOGITS_SHIFT=0.9
 DISTILL_MODE="dkd"
 TEMPERATURE=20
 DKD_ETA=2.0
