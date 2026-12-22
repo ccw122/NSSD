@@ -1,6 +1,19 @@
 # NSSD
 
-**NSSD: Noise Suppression for Sparse Soft-labels in Large-Scale Dataset Distillation**
+**NSSD: Noise Suppression for Sparse Soft-Labels in Large-Scale Dataset Distillation**
+
+Chenwei Cui<sup>1</sup>, Yunxuan Xue<sup>2</sup>, Qi She<sup>3</sup>, Bo Xin<sup>4</sup>, Gui-Song Xia<sup>2</sup>, Yuan Gao<sup>2\*</sup>
+
+<sup>1</sup> Electronic Information School, Wuhan University, Wuhan, China  
+<sup>2</sup> School of Artificial Intelligence, Wuhan University, Wuhan, China  
+<sup>3</sup> Independent Researcher  
+<sup>4</sup> C<sup>2</sup>Flow (Shanghai Guochuang Yusuan Artificial Intelligence Technology Co., Ltd.), Shanghai, China  
+
+\* Corresponding author
+
+## Abstract
+
+Large-scale dataset distillation heavily relies on auxiliary soft labels, whose massive storage footprint creates a severe bottleneck. While prior works retain only Top-K logits to reduce this cost, performance can degrade not only because tail information is lost, but also because reconstructed tail supervision can dominate useful head supervision. Existing sparse-label compression also fixes K throughout training, ignoring the changing marginal utility of fine-grained teacher information. To address these limitations, we propose a simple but effective framework: Noise Suppression for Sparse Soft-labels Distillation (NSSD). Beyond efficient Top-K storage, NSSD uses storage-compatible uniform-tail recovery, a Re-weighted KL divergence loss, and Dynamic Top-K Scheduling. The resulting design allocates denser labels to early epochs and stronger compression to later epochs while emphasizing informative dimensions. On ImageNet-1K, the final K=100 stage reduces per-batch label storage by 5× relative to dense labels under our cost model ρ(·). Within a 1GB storage cap in our reproduced setting, NSSD outperforms the reproduced LPQLD baseline by 3.6 percentage points at 10 images per class (IPC) and 30× compression. These results support trading dimensional redundancy for sample diversity and adapting label density across training stages.
 
 Train an ImageNet student on synthetic images and CutMix soft labels generated from those images.
 
