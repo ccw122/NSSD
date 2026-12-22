@@ -20,7 +20,12 @@ Use Python 3.8 and CUDA-enabled PyTorch. Run from the repository root.
 python -m pip install -r requirements.txt
 ```
 
-Prepare ImageNet-1K in ImageFolder format. `-r` can point to the dataset root, or to its parent folder:
+Download the original datasets and arrange them in ImageFolder format. `-r` can point to the dataset root, or to its parent folder.
+
+| Dataset | Link |
+| --- | --- |
+| ImageNet-1K | [https://www.image-net.org/download.php](https://www.image-net.org/download.php), [https://image-net.org/challenges/LSVRC/2012/2012-downloads.php](https://image-net.org/challenges/LSVRC/2012/2012-downloads.php) |
+| Tiny-ImageNet | [http://cs231n.stanford.edu/tiny-imagenet-200.zip](http://cs231n.stanford.edu/tiny-imagenet-200.zip) |
 
 ```text
 /path/to/imagenet/train/n01440764/*.JPEG
