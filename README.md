@@ -51,7 +51,7 @@ bash run.sh -x 2 -y 2 -d imagenet -u 0 -c 50 -r /path/to/imagenet
 - `-f` synthesizes images before relabeling. Omit it to reuse the released synthetic images.
 - `-S` is alpha / `--logits-shift`. The default is 1.0.
 - `-B` is beta / `--dkd-beta`. The default is 0.1.
-- `-L` is the sample compression ratio. The default is 5.
+- `-L` is the sample compression ratio. The default is 6.
 - `-z` is the number of soft-label and student-training epochs. The default is 300.
 - `-b` is the per-class BN regularization coefficient used during synthesis. The default is 0.01.
 - `-s` is the random seed. The default is 42.

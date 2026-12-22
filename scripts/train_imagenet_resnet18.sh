@@ -40,7 +40,7 @@ CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES}" \
     --soft-label-mode reuse_head \
     --soft-label-epochs 300 \
     --reuse-phase-epochs 300 \
-    --reuse-repeat 5 \
+    --reuse-repeat 6 \
     --topk-k 250 \
     --topk-schedule-starts 0 100 200 \
     --topk-schedule-values 400 250 100 \
