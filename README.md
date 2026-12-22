@@ -49,6 +49,7 @@ After the synthetic images are in the matching `recover/syn_data/imagenet/<exp>/
 bash run.sh -x 2 -y 2 -d imagenet -u 0 -c 50 -r /path/to/imagenet
 ```
 #### Tips:
+
 - Prepare the dataset in ImageFolder format. `-r` is the dataset root, or its parent folder.
 - `-x` is the experiment ID and should be different for each run. Released IPC=50 images use `-x 2`. Released IPC=10 images use `-x 4`.
 - `-y` is the teacher ID. If the checkpoint is missing, `run.sh` pretrains it automatically.
